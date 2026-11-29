@@ -86,6 +86,11 @@ button:disabled{opacity:.4;cursor:default}
 .cards{display:grid;gap:14px}
 .ex{background:var(--card);border-radius:18px;padding:16px 16px 6px;border:1.5px solid transparent;transition:border-color .2s}
 .ex.complete{border-color:color-mix(in srgb,var(--blue) 45%,transparent)}
+.ex.skipped{background:transparent;border:1.5px dashed var(--line);padding-bottom:12px}
+.ex.skipped h3{color:var(--mut)}
+.ex.skipped .idx{background:transparent}
+.ex.skipped .prev{display:block;margin-top:6px}
+.hskip{margin:6px 0 0;font-size:14px;color:var(--mut)}
 .exh{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}
 .idx{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:700 18px/1 "Barlow Condensed",Barlow,sans-serif;background:var(--bg);color:var(--mut);border:1.5px solid var(--line);flex:none}
 .ex.complete .idx{background:var(--blue);color:#fff;border-color:var(--blue)}
@@ -390,13 +395,14 @@ function clean(o){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!okId(pass))return null;
  const sets={},src=o.sets&&typeof o.sets==='object'?o.sets:{};
  for(const k of Object.keys(src).slice(0,40)){if(!okId(k)||!Array.isArray(src[k]))continue;sets[k]=src[k].slice(0,20).map(x=>({w:typeof x?.w==='number'&&isFinite(x.w)?x.w:null,r:typeof x?.r==='number'&&isFinite(x.r)?x.r:null,d:!!x?.d}))}
- return {date,pass,sets,note:typeof o.note==='string'?o.note.slice(0,2000):'',updated:typeof o.updated==='string'?o.updated:'',start:isoTs(o.start),end:isoTs(o.end),last:isoTs(o.last)};
+ return {date,pass,sets,note:typeof o.note==='string'?o.note.slice(0,2000):'',updated:typeof o.updated==='string'?o.updated:'',start:isoTs(o.start),end:isoTs(o.end),last:isoTs(o.last),skip:Array.isArray(o.skip)?o.skip.filter(okId).slice(0,40):[]};
 }
 const done=a=>(a||[]).filter(x=>x.d);
 const hasData=l=>!!l&&(Object.values(l.sets).some(a=>a.some(x=>x.d||x.w!=null||x.r!=null))||!!(l.note||'').trim());
 const list=()=>Object.values(S.logs).filter(hasData).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.updated<b.updated?-1:1));
 const cid=()=>S.date+'_'+S.pass;
-const cur=()=>S.logs[cid()]||(S.logs[cid()]={date:S.date,pass:S.pass,sets:{},note:'',updated:'',start:null,end:null,last:null});
+const isSkip=id=>{const L=S.logs[cid()];return !!(L&&L.skip&&L.skip.includes(id))};
+const cur=()=>S.logs[cid()]||(S.logs[cid()]={date:S.date,pass:S.pass,sets:{},note:'',updated:'',start:null,end:null,last:null,skip:[]});
 function getSets(ex){const L=cur();const a=L.sets[ex.id]||(L.sets[ex.id]=[]);while(a.length<ex.s)a.push({w:null,r:null,d:false});return a}
 const st=(x,u)=>u==='bw'?fmt(x.r)+' reps':(x.w!=null?fmt(x.w)+(u==='cm'?' cm':'')+'×':'')+(x.r!=null?fmt(x.r):'–');
 const unitOf=k=>EX[k]?EX[k].u:'kg';
@@ -426,9 +432,10 @@ function row(ex,x,i,g,ps){
 }
 function card(ex){
  const k=PS[S.pass].ex.indexOf(ex),a=getSets(ex),g=sug(ex),ps=g.p?done(g.p.sets[ex.id]):[];
+ if(isSkip(ex.id)){const dn=done(a).length;return `<article class="ex skipped" id="ex-${ex.id}" data-ex="${ex.id}"><div class="exh"><span class="idx">${k+1}</span><h3>${esc(ex.n)}</h3><button class="lnk" data-unskip>Ångra</button></div><span class="prev">Överhoppad den här gången${dn?' · '+dn+' set gjorda':''}</span></article>`}
  const prev=g.p?'Förra gången, '+short(g.p.date)+': '+ps.map(x=>st(x,ex.u)).join(' · '):(ex.base&&ex.base.length?'Före programmet: '+ex.base.map(b=>fmt(b[0])+'×'+b[1]).join(' · '):'');
  const reps=ex.min===ex.max?ex.max:ex.min+'–'+ex.max;
- return `<article class="ex${a.every(x=>x.d)?' complete':''}" id="ex-${ex.id}" data-ex="${ex.id}"><div class="exh"><span class="idx">${k+1}</span><h3>${esc(ex.n)}</h3><span class="tgt">${ex.s} × ${reps}</span></div>${g.msg||prev?`<div class="meta2">${g.msg?`<span class="sug${g.up?' up':''}">${esc(g.msg)}</span>`:''}${prev?`<span class="prev">${esc(prev)}</span>`:''}</div>`:''}${ex.tip?`<p class="tip">${esc(ex.tip)}</p>`:''}<div class="sets">${a.map((x,i)=>row(ex,x,i,g,ps)).join('')}</div><div class="exf"><button class="lnk" data-add>+ Lägg till set</button>${a.length>ex.s?'<button class="lnk" data-del>Ta bort sista setet</button>':''}<button class="lnk edit" data-edit>Ändra övningen</button></div></article>`;
+ return `<article class="ex${a.every(x=>x.d)?' complete':''}" id="ex-${ex.id}" data-ex="${ex.id}"><div class="exh"><span class="idx">${k+1}</span><h3>${esc(ex.n)}</h3><span class="tgt">${ex.s} × ${reps}</span></div>${g.msg||prev?`<div class="meta2">${g.msg?`<span class="sug${g.up?' up':''}">${esc(g.msg)}</span>`:''}${prev?`<span class="prev">${esc(prev)}</span>`:''}</div>`:''}${ex.tip?`<p class="tip">${esc(ex.tip)}</p>`:''}<div class="sets">${a.map((x,i)=>row(ex,x,i,g,ps)).join('')}</div><div class="exf"><button class="lnk" data-add>+ Lägg till set</button>${a.length>ex.s?'<button class="lnk" data-del>Ta bort sista setet</button>':''}<button class="lnk" data-skip>Hoppa över</button><button class="lnk edit" data-edit>Ändra övningen</button></div></article>`;
 }
 const isoTs=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/.test(v)?v:null;
 const clockTxt=ms=>{const t=Math.max(0,Math.floor(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return h?h+':'+pad(m)+':'+pad(x):m+':'+pad(x)};
@@ -459,7 +466,7 @@ setInterval(()=>{if(S.view==='idag'&&!document.hidden)tick()},1000);
 function prog(){
  if(S.view!=='idag')return 0;
  let n=0,t=0,v=0;
- for(const ex of PS[S.pass].ex){const a=getSets(ex);t+=a.length;for(const x of a)if(x.d){n++;if(ex.u==='kg'&&x.w!=null&&x.r)v+=x.w*x.r}}
+ for(const ex of PS[S.pass].ex){const a=getSets(ex),sk=isSkip(ex.id);t+=sk?done(a).length:a.length;for(const x of a)if(x.d){n++;if(ex.u==='kg'&&x.w!=null&&x.r)v+=x.w*x.r}}
  const bs=$('#bset');if(bs)bs.innerHTML=n+'<small>/'+t+'</small>';
  const bv=$('#bvol');if(bv)bv.textContent=Math.round(v).toLocaleString('sv-SE');
  const pc=(t?n/t*100:0)+'%',bb=$('#bbar');if(bb)bb.style.width=pc;
@@ -580,7 +587,7 @@ function renderHist(){
   const lines=keys.map(k=>{const ds=done(l.sets[k]),u=unitOf(k);n+=ds.length;for(const x of ds)if(u==='kg'&&x.w!=null&&x.r)v+=x.w*x.r;return `<li><b>${esc(EX[k]?EX[k].n:'Borttagen övning')}:</b> ${esc(ds.map(x=>st(x,u)).join(', '))}</li>`}).join('');
   sets+=n;vol+=v;
   const tt=sessTime(l);
-  return `<article class="hcard"><div class="hdate" style="${pcs(p)}"><b>${d.getDate()}</b><span>${MO[d.getMonth()]}<br>${WD[d.getDay()]}</span></div><div><div class="hh"><h3>Pass ${esc(p.label)}, ${esc(p.name)}</h3><span class="meta">${n} set · ${Math.round(v).toLocaleString('sv-SE')} kg${tt?' · '+(tt.done?'':'ca ')+minTxt(tt.ms):''}</span></div>${lines?`<ul>${lines}</ul>`:''}${l.note?`<p class="hnote">${esc(l.note)}</p>`:''}<div class="hb">${PS[l.pass]&&!PS[l.pass].gone?`<button class="sbtn" data-hedit="${id}">Redigera</button>`:''}<button class="sbtn danger" data-hrm="${id}">Ta bort</button></div></div></article>`;
+  return `<article class="hcard"><div class="hdate" style="${pcs(p)}"><b>${d.getDate()}</b><span>${MO[d.getMonth()]}<br>${WD[d.getDay()]}</span></div><div><div class="hh"><h3>Pass ${esc(p.label)}, ${esc(p.name)}</h3><span class="meta">${n} set · ${Math.round(v).toLocaleString('sv-SE')} kg${tt?' · '+(tt.done?'':'ca ')+minTxt(tt.ms):''}</span></div>${lines?`<ul>${lines}</ul>`:''}${(l.skip||[]).length?`<p class="hskip">Hoppade över: ${esc(l.skip.map(x=>EX[x]?EX[x].n:'borttagen övning').join(', '))}</p>`:''}${l.note?`<p class="hnote">${esc(l.note)}</p>`:''}<div class="hb">${PS[l.pass]&&!PS[l.pass].gone?`<button class="sbtn" data-hedit="${id}">Redigera</button>`:''}<button class="sbtn danger" data-hrm="${id}">Ta bort</button></div></div></article>`;
  }).join('');
  $('#band').innerHTML=`<h1>Historik</h1><div class="stats"><div class="stat"><b>${L.length}</b><span>pass</span></div><div class="stat"><b>${sets}</b><span>set</span></div><div class="stat"><b>${Math.round(vol).toLocaleString('sv-SE')}</b><span>kg lyft totalt</span></div></div>`;
  el.innerHTML=L.length?cards:'<div class="empty">Inga pass loggade än. Fyll i dagens pass under Idag så hamnar det här.</div>';
@@ -635,7 +642,7 @@ function loadLocal(){
  since=ls(LSS)||null;lastSync=+(ls(LSL)||0)||0;
 }
 function normKey(v){const s=String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(s.length!==24||[...s].some(c=>!KA.includes(c)))return null;return s.match(/.{4}/g).join('-')}
-const body=l=>{const sets={};for(const k of Object.keys(l.sets))if(l.sets[k].some(x=>x.d||x.w!=null||x.r!=null))sets[k]=l.sets[k].map(x=>({w:x.w,r:x.r,d:x.d}));return {date:l.date,pass:l.pass,sets,note:l.note||'',updated:l.updated,start:l.start||null,end:l.end||null,last:l.last||null}};
+const body=l=>{const sets={};for(const k of Object.keys(l.sets))if(l.sets[k].some(x=>x.d||x.w!=null||x.r!=null))sets[k]=l.sets[k].map(x=>({w:x.w,r:x.r,d:x.d}));return {date:l.date,pass:l.pass,sets,note:l.note||'',updated:l.updated,start:l.start||null,end:l.end||null,last:l.last||null,skip:(l.skip||[]).slice()}};
 let progT=0,progPending=false;
 function fromD(){
  const logs={};
@@ -649,7 +656,7 @@ function queueSave(id){id=id||cid();pending[id]=true;status('Sparar…');clearTi
 function save(id){
  pending[id]=false;clearTimeout(timers[id]);
  const l=S.logs[id],now=new Date().toISOString();
- if(l&&hasData(l)){l.updated=now;D.log[id]={data:body(l),updated_at:now,deleted:false}}
+ if(l&&(hasData(l)||(l.skip||[]).length)){l.updated=now;D.log[id]={data:body(l),updated_at:now,deleted:false}}
  else if(D.log[id]&&!D.log[id].deleted)D.log[id]={data:{},updated_at:now,deleted:true};
  else return;
  dirty.add('log/'+id);persist();scheduleSync();
@@ -762,6 +769,8 @@ cards.addEventListener('click',e=>{
  }else if(t.hasAttribute('data-del')){
   if(a.length>ex.s){a.pop();c.outerHTML=card(ex);prog();queueSave()}
  }else if(t.hasAttribute('data-edit')){S.open=ex.id;location.hash='#program'}
+ else if(t.hasAttribute('data-skip')){const L=cur();L.skip=(L.skip||[]).filter(x=>x!==ex.id).concat(ex.id);c.outerHTML=card(ex);prog();queueSave();toast(ex.n+' hoppas över i dag');const nc=document.getElementById('ex-'+ex.id),nx=nc&&nc.nextElementSibling;if(nx&&window.innerWidth<960)setTimeout(()=>nx.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'}),200)}
+ else if(t.hasAttribute('data-unskip')){const L=cur();L.skip=(L.skip||[]).filter(x=>x!==ex.id);c.outerHTML=card(ex);prog();queueSave()}
 });
 cards.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.k){e.preventDefault();const ins=[...cards.querySelectorAll('input')];const n=ins[ins.indexOf(e.target)+1];if(n)n.focus();else e.target.blur()}});
 const band=$('#band');
