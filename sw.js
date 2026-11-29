@@ -1,6 +1,6 @@
 // Träningslogg service worker: keeps the app working offline.
 // Bump VERSION when files change so phones pick up the new version.
-const VERSION = 'tl-v1';
+const VERSION = 'tl-v2';
 const SHELL = [
   './',
   './index.html',

@@ -57,6 +57,12 @@ button:disabled{opacity:.4;cursor:default}
 .score b{display:block;font:700 clamp(46px,6vw,68px)/.95 "Barlow Condensed",Barlow,sans-serif;white-space:nowrap}
 .score small{font-size:.5em;opacity:.75;margin-left:3px}
 .score span,.stat span{font-size:14px;color:rgba(255,255,255,.88)}
+.score{flex-wrap:wrap}
+.score b.tm{font-variant-numeric:tabular-nums}
+.score b.run{color:var(--yellow)}
+.mtime{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbox{display:grid;gap:2px;justify-items:start}
+.tbox .lab{margin:0}
 .bmeter{grid-column:1/-1;height:10px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden}
 .bmeter i,.meter i{display:block;height:100%;width:0;border-radius:99px;transition:width .35s}
 .bmeter i{background:var(--yellow)}
@@ -222,7 +228,7 @@ body.locked .top,body.locked main,body.locked .bnav,body.locked .mini{display:no
 @media(min-width:700px){.eform{grid-template-columns:repeat(4,minmax(0,1fr))}.eform .w2{grid-column:span 2}}
 @media(min-width:960px){.today{grid-template-columns:minmax(0,1fr) 320px;align-items:start}.side{position:sticky;top:76px}.pg{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}}
 @media(max-width:699px){.tabs{display:none}.bnav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:fixed;bottom:0;left:0;right:0;z-index:20;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}.bnav a{display:grid;justify-items:center;gap:2px;padding:8px 0 6px;min-height:58px;color:var(--mut);text-decoration:none;font-size:13px;font-weight:600}.bnav a[aria-current=page]{color:var(--blue)}.bnav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}body{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}.toast{bottom:calc(80px + env(safe-area-inset-bottom,0px))}}
-@media(max-width:600px){.board{grid-template-columns:minmax(0,1fr)}.jersey{width:72px;height:72px;font-size:48px;border-radius:18px}.jersey.sm{font-size:30px}.score{gap:24px}.stats{gap:10px 28px}table{font-size:14px}th,td{padding:8px 4px}.spk{width:44px}.fig{min-height:250px}.hcard{grid-template-columns:62px minmax(0,1fr);gap:12px;padding:12px}.hdate b{font-size:32px}.plabel{width:60px;height:60px;font-size:32px}.pn{font-size:21px}.exr summary{grid-template-columns:auto minmax(0,1fr) auto;padding:10px 12px}.exr .es{grid-column:2;grid-row:2;margin-top:-8px}.exr .chev{grid-column:3;grid-row:1/3}.eform{padding:4px 12px 12px}}
+@media(max-width:600px){.mini .status{display:none}.board{grid-template-columns:minmax(0,1fr)}.jersey{width:72px;height:72px;font-size:48px;border-radius:18px}.jersey.sm{font-size:30px}.score{gap:24px}.stats{gap:10px 28px}table{font-size:14px}th,td{padding:8px 4px}.spk{width:44px}.fig{min-height:250px}.hcard{grid-template-columns:62px minmax(0,1fr);gap:12px;padding:12px}.hdate b{font-size:32px}.plabel{width:60px;height:60px;font-size:32px}.pn{font-size:21px}.exr summary{grid-template-columns:auto minmax(0,1fr) auto;padding:10px 12px}.exr .es{grid-column:2;grid-row:2;margin-top:-8px}.exr .chev{grid-column:3;grid-row:1/3}.eform{padding:4px 12px 12px}}
 @media(prefers-reduced-motion:reduce){.set.done .ok{animation:none}.bmeter i,.meter i,.mini,.chev{transition:none}}
 </style>
 </head>
@@ -245,7 +251,7 @@ body.locked .top,body.locked main,body.locked .bnav,body.locked .mini{display:no
   </div>
   <div class="wrap band" id="band"></div>
 </header>
-<div class="mini" id="mini"><div class="wrap"><span class="badge" id="mbadge"></span><b id="mtxt"></b><div class="meter" aria-hidden="true"><i id="mbar"></i></div><span class="status" data-status></span></div></div>
+<div class="mini" id="mini"><div class="wrap"><span class="badge" id="mbadge"></span><b id="mtxt"></b><div class="meter" aria-hidden="true"><i id="mbar"></i></div><b class="mtime" id="mtime"></b><span class="status" data-status></span></div></div>
 
 <main>
 <section class="view wrap today" id="v-idag">
@@ -254,6 +260,7 @@ body.locked .top,body.locked main,body.locked .bnav,body.locked .mini{display:no
     <div class="panel" id="pnote"><h2 class="ph">Om passet</h2><p class="lab" id="pnotet" style="margin:6px 0 0"></p></div>
     <div class="panel"><label class="ph" for="note">Anteckning</label><textarea id="note" placeholder="Hur kändes det? Ont någonstans?"></textarea></div>
     <button class="btn" id="finish">Klar med passet</button>
+    <div class="tbox"><p class="lab" id="tinfo"></p><button class="lnk" id="treset" hidden>Nollställ tiden</button></div>
   </aside>
 </section>
 
@@ -383,13 +390,13 @@ function clean(o){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!okId(pass))return null;
  const sets={},src=o.sets&&typeof o.sets==='object'?o.sets:{};
  for(const k of Object.keys(src).slice(0,40)){if(!okId(k)||!Array.isArray(src[k]))continue;sets[k]=src[k].slice(0,20).map(x=>({w:typeof x?.w==='number'&&isFinite(x.w)?x.w:null,r:typeof x?.r==='number'&&isFinite(x.r)?x.r:null,d:!!x?.d}))}
- return {date,pass,sets,note:typeof o.note==='string'?o.note.slice(0,2000):'',updated:typeof o.updated==='string'?o.updated:''};
+ return {date,pass,sets,note:typeof o.note==='string'?o.note.slice(0,2000):'',updated:typeof o.updated==='string'?o.updated:'',start:isoTs(o.start),end:isoTs(o.end),last:isoTs(o.last)};
 }
 const done=a=>(a||[]).filter(x=>x.d);
 const hasData=l=>!!l&&(Object.values(l.sets).some(a=>a.some(x=>x.d||x.w!=null||x.r!=null))||!!(l.note||'').trim());
 const list=()=>Object.values(S.logs).filter(hasData).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.updated<b.updated?-1:1));
 const cid=()=>S.date+'_'+S.pass;
-const cur=()=>S.logs[cid()]||(S.logs[cid()]={date:S.date,pass:S.pass,sets:{},note:'',updated:''});
+const cur=()=>S.logs[cid()]||(S.logs[cid()]={date:S.date,pass:S.pass,sets:{},note:'',updated:'',start:null,end:null,last:null});
 function getSets(ex){const L=cur();const a=L.sets[ex.id]||(L.sets[ex.id]=[]);while(a.length<ex.s)a.push({w:null,r:null,d:false});return a}
 const st=(x,u)=>u==='bw'?fmt(x.r)+' reps':(x.w!=null?fmt(x.w)+(u==='cm'?' cm':'')+'×':'')+(x.r!=null?fmt(x.r):'–');
 const unitOf=k=>EX[k]?EX[k].u:'kg';
@@ -423,6 +430,32 @@ function card(ex){
  const reps=ex.min===ex.max?ex.max:ex.min+'–'+ex.max;
  return `<article class="ex${a.every(x=>x.d)?' complete':''}" id="ex-${ex.id}" data-ex="${ex.id}"><div class="exh"><span class="idx">${k+1}</span><h3>${esc(ex.n)}</h3><span class="tgt">${ex.s} × ${reps}</span></div>${g.msg||prev?`<div class="meta2">${g.msg?`<span class="sug${g.up?' up':''}">${esc(g.msg)}</span>`:''}${prev?`<span class="prev">${esc(prev)}</span>`:''}</div>`:''}${ex.tip?`<p class="tip">${esc(ex.tip)}</p>`:''}<div class="sets">${a.map((x,i)=>row(ex,x,i,g,ps)).join('')}</div><div class="exf"><button class="lnk" data-add>+ Lägg till set</button>${a.length>ex.s?'<button class="lnk" data-del>Ta bort sista setet</button>':''}<button class="lnk edit" data-edit>Ändra övningen</button></div></article>`;
 }
+const isoTs=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/.test(v)?v:null;
+const clockTxt=ms=>{const t=Math.max(0,Math.floor(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return h?h+':'+pad(m)+':'+pad(x):m+':'+pad(x)};
+const minTxt=ms=>{const m=Math.max(1,Math.round(ms/60000));return m>=60?Math.floor(m/60)+' h '+(m%60)+' min':m+' min'};
+function sessTime(l){if(!l||!l.start)return null;const s0=Date.parse(l.start);if(l.end)return {ms:Date.parse(l.end)-s0,done:true};if(l.last)return {ms:Date.parse(l.last)-s0,done:false};return null}
+function startClock(){
+ if(S.date!==iso(new Date()))return;
+ const L=cur(),now=new Date().toISOString();
+ if(!L.start)L.start=now;
+ if(L.end&&Date.now()-Date.parse(L.end)<30*60000)L.end=null;
+ if(!L.end)L.last=now;
+ tick();
+}
+function tick(){
+ const L=S.logs[cid()],has=!!(L&&L.start);let txt='0:00',lab='startar vid första setet',run=false;
+ if(has){
+  if(L.end){txt=clockTxt(Date.parse(L.end)-Date.parse(L.start));lab='passets tid'}
+  else if(S.date===iso(new Date())){txt=clockTxt(Date.now()-Date.parse(L.start));lab='tid, pågår';run=true}
+  else if(L.last){txt=clockTxt(Date.parse(L.last)-Date.parse(L.start));lab='tid till sista setet'}
+ }
+ const b=$('#btime');if(b){b.textContent=txt;b.classList.toggle('run',run)}
+ const bl=$('#btlab');if(bl)bl.textContent=lab;
+ $('#mtime').textContent=has?txt:'';
+ $('#treset').hidden=!has;
+ $('#tinfo').textContent=!has?'Tiden startar när du bockar av första setet.':L.end?'Passet är avslutat. Tiden sparas i historiken.':'Tiden går. Tryck på Klar med passet när du är färdig.';
+}
+setInterval(()=>{if(S.view==='idag'&&!document.hidden)tick()},1000);
 function prog(){
  if(S.view!=='idag')return 0;
  let n=0,t=0,v=0;
@@ -431,13 +464,14 @@ function prog(){
  const bv=$('#bvol');if(bv)bv.textContent=Math.round(v).toLocaleString('sv-SE');
  const pc=(t?n/t*100:0)+'%',bb=$('#bbar');if(bb)bb.style.width=pc;
  $('#mbar').style.width=pc;$('#mtxt').textContent=n+' av '+t+' set';
+ tick();
  return n;
 }
 function paintStatus(){document.querySelectorAll('[data-status]').forEach(e=>e.textContent=S.status)}
 function status(t){S.status=t;paintStatus()}
 function renderIdag(){
  const p=PS[S.pass],nx=nextPass();
- $('#band').innerHTML=`<div class="board"><div class="who"><span class="jersey${p.label.length>1?' sm':''}" style="${pcs(p)}">${esc(p.label)}</span><div><h1>${esc(p.name)}</h1><div class="sub"><input type="date" id="date" value="${S.date}" aria-label="Datum för passet"><span class="bstatus" data-status></span></div></div></div><div class="score"><div><b id="bset"></b><span>set klara</span></div><div><b id="bvol"></b><span>kg lyft</span></div></div><div class="bmeter" aria-hidden="true"><i id="bbar"></i></div></div><div class="passes" role="group" aria-label="Välj pass">${PR.passes.map(q=>`<button class="pass${q.id===S.pass?' on':''}" data-pass="${q.id}" aria-pressed="${q.id===S.pass}"><span class="badge" style="${pcs(q)}">${esc(q.label)}</span>${esc(q.name)}${q.id===nx&&q.id!==S.pass?'<i>Nästa</i>':''}</button>`).join('')}</div>`;
+ $('#band').innerHTML=`<div class="board"><div class="who"><span class="jersey${p.label.length>1?' sm':''}" style="${pcs(p)}">${esc(p.label)}</span><div><h1>${esc(p.name)}</h1><div class="sub"><input type="date" id="date" value="${S.date}" aria-label="Datum för passet"><span class="bstatus" data-status></span></div></div></div><div class="score"><div><b id="bset"></b><span>set klara</span></div><div><b id="bvol"></b><span>kg lyft</span></div><div><b id="btime" class="tm">0:00</b><span id="btlab">tid</span></div></div><div class="bmeter" aria-hidden="true"><i id="bbar"></i></div></div><div class="passes" role="group" aria-label="Välj pass">${PR.passes.map(q=>`<button class="pass${q.id===S.pass?' on':''}" data-pass="${q.id}" aria-pressed="${q.id===S.pass}"><span class="badge" style="${pcs(q)}">${esc(q.label)}</span>${esc(q.name)}${q.id===nx&&q.id!==S.pass?'<i>Nästa</i>':''}</button>`).join('')}</div>`;
  const mb=$('#mbadge');mb.textContent=p.label;mb.setAttribute('style',pcs(p));
  $('#cards').innerHTML=p.ex.length?p.ex.map(card).join(''):`<div class="empty">Det här passet har inga övningar än.<br><button class="lnk" data-goprog>Lägg till övningar</button></div>`;
  $('#note').value=cur().note||'';
@@ -515,7 +549,8 @@ function renderProg(){
  let m=monday(parse(today)),k=0;if(!weeks.has(iso(m)))m.setDate(m.getDate()-7);
  while(weeks.has(iso(m))){k++;m.setDate(m.getDate()-7)}
  const wl=L.filter(l=>iso(monday(parse(l.date)))===wk);
- $('#band').innerHTML=`<h1>Framsteg</h1><div class="stats"><div class="stat"><b>${L.length}</b><span>pass totalt</span></div><div class="stat"><b>${wl.length} av ${PR.passes.length}</b><span>pass denna vecka</span></div><div class="stat"><b>${k}</b><span>veckor i rad</span></div></div>`;
+ const fin=L.map(sessTime).filter(t=>t&&t.done&&t.ms>60000&&t.ms<6*3600e3).map(t=>t.ms);const avgT=fin.length?minTxt(fin.reduce((a,b)=>a+b,0)/fin.length):'–';
+ $('#band').innerHTML=`<h1>Framsteg</h1><div class="stats"><div class="stat"><b>${L.length}</b><span>pass totalt</span></div><div class="stat"><b>${wl.length} av ${PR.passes.length}</b><span>pass denna vecka</span></div><div class="stat"><b>${k}</b><span>veckor i rad</span></div><div class="stat"><b>${avgT}</b><span>snittid per pass</span></div></div>`;
  const goneWith=Object.values(EX).filter(e=>e.gone&&series(e).some(p=>!p.base));
  if(!EX[S.sel]||(EX[S.sel].gone&&!goneWith.includes(EX[S.sel])))S.sel=(EXL.find(e=>series(e).filter(p=>!p.base).length>1)||EXL[0]||{}).id;
  $('#sel').innerHTML=PR.passes.map(p=>`<optgroup label="${esc(p.label+', '+p.name)}">${p.ex.map(e=>`<option value="${e.id}">${esc(e.n)}</option>`).join('')}</optgroup>`).join('')+(goneWith.length?`<optgroup label="Borttagna övningar">${goneWith.map(e=>`<option value="${e.id}">${esc(e.n)}</option>`).join('')}</optgroup>`:'');
@@ -544,7 +579,8 @@ function renderHist(){
   const keys=Object.keys(l.sets).filter(k=>done(l.sets[k]).length).sort((a,b)=>(EXL.indexOf(EX[a])+1||99)-(EXL.indexOf(EX[b])+1||99));
   const lines=keys.map(k=>{const ds=done(l.sets[k]),u=unitOf(k);n+=ds.length;for(const x of ds)if(u==='kg'&&x.w!=null&&x.r)v+=x.w*x.r;return `<li><b>${esc(EX[k]?EX[k].n:'Borttagen övning')}:</b> ${esc(ds.map(x=>st(x,u)).join(', '))}</li>`}).join('');
   sets+=n;vol+=v;
-  return `<article class="hcard"><div class="hdate" style="${pcs(p)}"><b>${d.getDate()}</b><span>${MO[d.getMonth()]}<br>${WD[d.getDay()]}</span></div><div><div class="hh"><h3>Pass ${esc(p.label)}, ${esc(p.name)}</h3><span class="meta">${n} set · ${Math.round(v).toLocaleString('sv-SE')} kg</span></div>${lines?`<ul>${lines}</ul>`:''}${l.note?`<p class="hnote">${esc(l.note)}</p>`:''}<div class="hb">${PS[l.pass]&&!PS[l.pass].gone?`<button class="sbtn" data-hedit="${id}">Redigera</button>`:''}<button class="sbtn danger" data-hrm="${id}">Ta bort</button></div></div></article>`;
+  const tt=sessTime(l);
+  return `<article class="hcard"><div class="hdate" style="${pcs(p)}"><b>${d.getDate()}</b><span>${MO[d.getMonth()]}<br>${WD[d.getDay()]}</span></div><div><div class="hh"><h3>Pass ${esc(p.label)}, ${esc(p.name)}</h3><span class="meta">${n} set · ${Math.round(v).toLocaleString('sv-SE')} kg${tt?' · '+(tt.done?'':'ca ')+minTxt(tt.ms):''}</span></div>${lines?`<ul>${lines}</ul>`:''}${l.note?`<p class="hnote">${esc(l.note)}</p>`:''}<div class="hb">${PS[l.pass]&&!PS[l.pass].gone?`<button class="sbtn" data-hedit="${id}">Redigera</button>`:''}<button class="sbtn danger" data-hrm="${id}">Ta bort</button></div></div></article>`;
  }).join('');
  $('#band').innerHTML=`<h1>Historik</h1><div class="stats"><div class="stat"><b>${L.length}</b><span>pass</span></div><div class="stat"><b>${sets}</b><span>set</span></div><div class="stat"><b>${Math.round(vol).toLocaleString('sv-SE')}</b><span>kg lyft totalt</span></div></div>`;
  el.innerHTML=L.length?cards:'<div class="empty">Inga pass loggade än. Fyll i dagens pass under Idag så hamnar det här.</div>';
@@ -599,7 +635,7 @@ function loadLocal(){
  since=ls(LSS)||null;lastSync=+(ls(LSL)||0)||0;
 }
 function normKey(v){const s=String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(s.length!==24||[...s].some(c=>!KA.includes(c)))return null;return s.match(/.{4}/g).join('-')}
-const body=l=>{const sets={};for(const k of Object.keys(l.sets))if(l.sets[k].some(x=>x.d||x.w!=null||x.r!=null))sets[k]=l.sets[k].map(x=>({w:x.w,r:x.r,d:x.d}));return {date:l.date,pass:l.pass,sets,note:l.note||'',updated:l.updated}};
+const body=l=>{const sets={};for(const k of Object.keys(l.sets))if(l.sets[k].some(x=>x.d||x.w!=null||x.r!=null))sets[k]=l.sets[k].map(x=>({w:x.w,r:x.r,d:x.d}));return {date:l.date,pass:l.pass,sets,note:l.note||'',updated:l.updated,start:l.start||null,end:l.end||null,last:l.last||null}};
 let progT=0,progPending=false;
 function fromD(){
  const logs={};
@@ -706,7 +742,7 @@ cards.addEventListener('input',e=>{
  const {ex,c,r,i}=at(t);if(!ex)return;
  const x=getSets(ex)[i],k=t.dataset.k;
  x[k]=num(t.value,k==='r');
- if(k==='r'){x.d=x.r!=null;const wi=r.querySelector('[data-k=w]');if(x.d&&wi&&x.w==null&&wi.placeholder&&ex.u!=='cm'){x.w=num(wi.placeholder);wi.value=fmt(x.w)}}
+ if(k==='r'){const was=x.d;x.d=x.r!=null;const wi=r.querySelector('[data-k=w]');if(x.d&&wi&&x.w==null&&wi.placeholder&&ex.u!=='cm'){x.w=num(wi.placeholder);wi.value=fmt(x.w)}if(x.d&&!was)startClock()}
  paint(c,r,x,ex);prog();queueSave();
 });
 cards.addEventListener('click',e=>{
@@ -716,7 +752,7 @@ cards.addEventListener('click',e=>{
  const a=getSets(ex);
  if(t.hasAttribute('data-ok')){
   const x=a[i];
-  if(!x.d){const wi=r.querySelector('[data-k=w]'),ri=r.querySelector('[data-k=r]');if(wi&&x.w==null&&wi.placeholder){x.w=num(wi.placeholder);wi.value=fmt(x.w)}if(x.r==null){x.r=num(ri.placeholder,true);ri.value=x.r??''}x.d=x.r!=null}
+  if(!x.d){const wi=r.querySelector('[data-k=w]'),ri=r.querySelector('[data-k=r]');if(wi&&x.w==null&&wi.placeholder){x.w=num(wi.placeholder);wi.value=fmt(x.w)}if(x.r==null){x.r=num(ri.placeholder,true);ri.value=x.r??''}x.d=x.r!=null;if(x.d)startClock()}
   else x.d=false;
   paint(c,r,x,ex);prog();queueSave();
   if(x.d&&a.every(s=>s.d)){const nx=c.nextElementSibling;if(nx&&window.innerWidth<960)setTimeout(()=>nx.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'}),250)}
@@ -731,8 +767,9 @@ cards.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.k){e.p
 const band=$('#band');
 band.addEventListener('click',e=>{const b=e.target.closest('[data-pass]');if(!b||!PS[b.dataset.pass])return;S.pass=b.dataset.pass;renderIdag()});
 band.addEventListener('change',e=>{if(e.target.id!=='date')return;const v=e.target.value;if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return;S.date=v;const t=list().filter(l=>l.date===v&&PR.passes.some(p=>p.id===l.pass));S.pass=t.length?t[0].pass:nextPass();renderIdag()});
+$('#treset').addEventListener('click',e=>{const b=e.currentTarget;if(!armed(b,'Tryck igen för att nollställa tiden'))return;const L=cur();L.start=null;L.end=null;L.last=null;queueSave();tick();toast('Tiden är nollställd')});
 $('#note').addEventListener('input',e=>{cur().note=e.target.value.slice(0,2000);queueSave()});
-$('#finish').addEventListener('click',()=>{if(!prog()){toast('Fyll i minst ett set först');return}toast('Bra jobbat! Passet är sparat.');const f=PS[S.pass].ex.find(e=>(e.u==='kg'||e.u==='assist')&&done(cur().sets[e.id]).length);if(f)S.sel=f.id;location.hash='#framsteg'});
+$('#finish').addEventListener('click',()=>{if(!prog()){toast('Fyll i minst ett set först');return}const L=cur();if(L.start&&!L.end&&S.date===iso(new Date()))L.end=new Date().toISOString();else if(L.start&&!L.end&&L.last)L.end=L.last;save(cid());const tt=sessTime(L);toast(tt&&tt.done?'Bra jobbat! Passet tog '+minTxt(tt.ms)+'.':'Bra jobbat! Passet är sparat.');const f=PS[S.pass].ex.find(e=>(e.u==='kg'||e.u==='assist')&&done(cur().sets[e.id]).length);if(f)S.sel=f.id;location.hash='#framsteg'});
 $('#sel').addEventListener('change',e=>{if(EX[e.target.value]){S.sel=e.target.value;renderProg()}});
 $('#tbl').addEventListener('click',e=>{const r=e.target.closest('[data-sel]');if(!r||!EX[r.dataset.sel])return;S.sel=r.dataset.sel;renderProg();$('#sel').scrollIntoView({block:'center'})});
 $('#v-historik').addEventListener('click',e=>{
