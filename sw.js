@@ -1,6 +1,6 @@
 // Träningslogg service worker: keeps the app working offline.
 // Bump VERSION when files change so phones pick up the new version.
-const VERSION = 'tl-v4';
+const VERSION = 'tl-v5';
 const SHELL = [
   './',
   './index.html',
@@ -29,16 +29,20 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // The app page: network first so updates arrive, cached copy when offline.
+  // Pages: network first so updates arrive, cached copy when offline.
+  // Each page is cached under its own address (index.html and folj.html).
   if (req.mode === 'navigate') {
+    const page = url.pathname.endsWith('/folj.html') ? './folj.html' : './index.html';
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(VERSION).then((c) => c.put('./index.html', copy));
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(VERSION).then((c) => c.put(page, copy));
+          }
           return res;
         })
-        .catch(() => caches.match('./index.html'))
+        .catch(() => caches.match(page))
     );
     return;
   }

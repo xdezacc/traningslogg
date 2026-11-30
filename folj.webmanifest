@@ -1,0 +1,18 @@
+{
+  "name": "Träningen just nu",
+  "short_name": "Träningen",
+  "description": "Se när träningspasset pågår och när det är klart.",
+  "lang": "sv",
+  "id": "./folj.html",
+  "start_url": "./folj.html",
+  "scope": "./folj.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1238b4",
+  "theme_color": "#1238b4",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

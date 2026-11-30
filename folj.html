@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Träningen just nu</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1238b4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e2785" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Träningen">
+<link rel="manifest" href="folj.webmanifest">
+<link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday and calm: a glance from someone at home, not a training tool
+   IDEA the arena scoreboard seen from the stands: status, clock and sets at a glance
+   PICTURE the scoreboard band (status, time, sets, expected finish) over the pass card with one row of set pips per exercise
+   COLOUR court blue band, white or night-navy ground, ball yellow for "now", pass colours from the training app
+   TYPE Barlow Condensed 700 for numbers and titles + Barlow for text
+   LAYOUT laptop: band, then pass card left and week plus notifications right; phone: one column in that order */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a1024);--ink:light-dark(#0b1533,#eef1fb);--mut:light-dark(#525c7a,#a3adcc);--line:light-dark(#d8deee,#2a3663);--card:light-dark(#f3f6fd,#111a36);--blue:light-dark(#1440c8,#3d68f5);--band:light-dark(#1238b4,#0e2785);--soft:light-dark(#dfe7ff,#1c2c68);--yellow:#ffd23f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.05;letter-spacing:-.01em;text-wrap:balance}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.top{background:var(--band);color:#fff;padding-top:env(safe-area-inset-top,0px)}
+.bar1{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;padding-top:10px}
+.brand{display:flex;align-items:center;gap:10px;font:700 22px/1 "Barlow Condensed",Barlow,sans-serif}
+.ball{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round}
+.upd{font-size:14px;color:rgba(255,255,255,.85);text-align:right}
+.hero{padding:12px 0 26px}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 10px;border-radius:99px;background:rgba(255,255,255,.16);font-weight:700;font-size:15px}
+.chip i{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.7)}
+.chip.live i{background:var(--yellow);animation:pulse 1.6s ease-in-out infinite}
+.chip.done{background:var(--yellow);color:#0b1533}
+.chip.done i{background:#0b1533}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,210,63,.7)}50%{box-shadow:0 0 0 7px rgba(255,210,63,0)}}
+.hero h1{font:700 clamp(34px,8vw,56px)/1.02 "Barlow Condensed",Barlow,sans-serif;margin-top:12px}
+.sub{margin:6px 0 0;color:rgba(255,255,255,.9);font-size:17px}
+.figs{display:flex;flex-wrap:wrap;gap:14px 36px;margin-top:18px}
+.figs b{display:block;font:700 clamp(44px,11vw,70px)/.95 "Barlow Condensed",Barlow,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.figs b small{font-size:.5em;opacity:.75;margin-left:3px}
+.figs b.y{color:var(--yellow)}
+.figs span{font-size:14px;color:rgba(255,255,255,.88)}
+.bmeter{height:10px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden;margin-top:18px}
+.bmeter i{display:block;height:100%;background:var(--yellow);border-radius:99px;transition:width .4s}
+.nowline{margin:14px 0 0;font-size:18px;font-weight:600}
+.nowline b{color:var(--yellow);font-weight:700}
+main{display:grid;gap:16px;padding-top:20px;padding-bottom:40px}
+.col{display:grid;gap:16px;align-content:start}
+.panel{background:var(--card);border-radius:18px;padding:18px}
+.ph{font:700 24px/1.1 "Barlow Condensed",Barlow,sans-serif}
+.lab{font-size:14px;color:var(--mut)}
+.badge{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 5px;border-radius:7px;font:700 17px/1 "Barlow Condensed",Barlow,sans-serif;background:var(--pc);color:var(--pf);flex:none}
+.phead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.elist{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:6px}
+.er{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--bg);border:2px solid transparent}
+.ei{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);grid-row:1/3}
+.ei svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.en{font-weight:600;line-height:1.2}
+.ec{font-weight:700;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+.pips{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:4px}
+.pips i{width:22px;height:7px;border-radius:4px;background:var(--line)}
+.pips i.on{background:var(--blue)}
+.st-done .ei{background:var(--blue);border-color:var(--blue)}
+.st-done .ec{color:var(--blue)}
+.st-cur{border-color:var(--yellow)}
+.st-cur .ei{background:var(--yellow);border-color:var(--yellow)}
+.st-cur .ei::after{content:"";width:8px;height:8px;border-radius:50%;background:#0b1533}
+.st-cur .ec{color:var(--ink)}
+.st-skip .en{color:var(--mut)}
+.st-skip .ei::after{content:"";width:12px;height:2.5px;border-radius:2px;background:var(--mut)}
+.wk{display:grid;gap:6px;margin-top:12px}
+.wd{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 12px;border-radius:11px;background:var(--bg);min-height:50px}
+.wd.today{box-shadow:inset 0 0 0 2px var(--blue)}
+.wd .dn{font-weight:700}
+.ws{display:flex;align-items:center;gap:8px;min-width:0}
+.ws span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wt{color:var(--mut);font-size:14px;white-space:nowrap;text-align:right}
+.wd.none .ws{color:var(--mut)}
+.wsum{margin:10px 0 0;font-weight:600}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 18px;border:0;border-radius:13px;background:var(--blue);color:#fff;font-weight:700;margin-top:12px}
+.note{margin:8px 0 0;color:var(--mut);font-size:15px}
+.empty{color:var(--mut);margin:10px 0 0}
+.gate{min-height:100svh;background:var(--band);color:#fff;display:grid;place-items:center;padding:max(24px,env(safe-area-inset-top,0px)) 20px max(24px,env(safe-area-inset-bottom,0px))}
+.gbox{width:min(440px,100%);display:grid;gap:16px}
+.gbox .ball{width:52px;height:52px}
+.gbox h1{font:700 clamp(40px,11vw,56px)/1 "Barlow Condensed",Barlow,sans-serif}
+.gbox p{margin:0;color:rgba(255,255,255,.92)}
+#gkey{width:100%;height:58px;border-radius:14px;border:0;padding:0 16px;font:700 21px "Barlow Condensed",Barlow,sans-serif;letter-spacing:.02em;text-transform:uppercase;color:#0b1533;background:#fff}
+#gkey::placeholder{color:#7d86a3;text-transform:none;font-weight:600}
+.gbtn{min-height:58px;border:0;border-radius:14px;background:var(--yellow);color:#0b1533;font:700 23px "Barlow Condensed",Barlow,sans-serif}
+#gerr{min-height:1.5em;font-weight:600;color:#ffe1d6}
+body.locked .top,body.locked main{display:none!important}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start}}
+@media(max-width:600px){.figs{gap:12px 26px}.panel{padding:16px}.er{padding:9px 10px}}
+@media(prefers-reduced-motion:reduce){.chip.live i{animation:none}.bmeter i{transition:none}}
+</style>
+</head>
+<body>
+<section class="gate" id="gate" hidden>
+  <form class="gbox" id="gform" autocomplete="off">
+    <svg class="ball" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13"/><path d="M16 3c-3 7-1 13 7 16M29 17c-7-2-13 1-15 9M6 25c4-6 3-13-3-16"/></svg>
+    <h1>Träningen just nu</h1>
+    <p>Skriv in koden från länken du fick. Då ser du när passet pågår och när det är klart.</p>
+    <label for="gkey" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Kod</label>
+    <input id="gkey" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Skriv koden här">
+    <button class="gbtn" id="gbtn" type="submit">Visa träningen</button>
+    <p id="gerr" role="alert"></p>
+  </form>
+</section>
+
+<header class="top">
+  <div class="wrap">
+    <div class="bar1"><span class="brand"><svg class="ball" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13"/><path d="M16 3c-3 7-1 13 7 16M29 17c-7-2-13 1-15 9M6 25c4-6 3-13-3-16"/></svg>Träningen just nu</span><span class="upd" id="upd" aria-live="polite">Hämtar…</span></div>
+    <div class="hero" id="hero"><span class="chip"><i></i>Hämtar</span><h1>Ett ögonblick</h1></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="panel" id="pass"></section>
+  <div class="col">
+    <section class="panel" id="week"></section>
+    <section class="panel" id="notif"><h2 class="ph">Notis när passet är klart</h2><p class="note" id="ntxt"></p><button class="btn" id="nbtn" hidden>Slå på notiser</button></section>
+  </div>
+</main>
+
+<script>
+{
+const SB_URL='https://petlmljenynrnzccjzwy.supabase.co',SB_KEY='sb_publishable_1RTHv4_ra3Jgau7LfL77gw_tQL0bmqo';
+const LST='tlf-token',KA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',IDLE=40*60e3;
+const COL=[{bg:'var(--blue)',fg:'#fff'},{bg:'#f5731f',fg:'#0b1533'},{bg:'#ffd23f',fg:'#0b1533'},{bg:'#e0457b',fg:'#fff'},{bg:'#13a3b5',fg:'#0b1533'},{bg:'#7048d8',fg:'#fff'}];
+const WD=['sön','mån','tis','ons','tors','fre','lör'],WDL=['Sön','Mån','Tis','Ons','Tor','Fre','Lör'],MO=['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const a=s.split('-').map(Number);return new Date(a[0],a[1]-1,a[2])};
+const hm=t=>new Date(t).toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'});
+const clock=ms=>{const t=Math.max(0,Math.floor(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return h?h+':'+pad(m)+':'+pad(x):m+':'+pad(x)};
+const mins=ms=>{const m=Math.max(1,Math.round(ms/60000));return m>=60?Math.floor(m/60)+' h '+(m%60)+' min':m+' min'};
+const ts=v=>{const t=typeof v==='string'?Date.parse(v):NaN;return isFinite(t)?t:null};
+const okId=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,40}$/.test(v);
+const pcs=p=>{const c=COL[p&&p.c>=0&&p.c<COL.length?p.c:0];return `--pc:${c.bg};--pf:${c.fg}`};
+let TOKEN=null,DATA=null,state=null,prevState=null,lastLoad=0,swReg=null,loading=false;
+
+function normKey(v){const s=String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(s.length!==24||[...s].some(c=>!KA.includes(c)))return null;return s.match(/.{4}/g).join('-')}
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
+async function rpc(fn,args){
+ const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),15000);
+ try{
+  const r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(args),signal:ctl.signal});
+  const txt=await r.text();
+  if(!r.ok){const e=new Error(txt.slice(0,200));e.bad=/invalid share token/.test(txt);throw e}
+  return txt?JSON.parse(txt):null;
+ }finally{clearTimeout(t)}
+}
+
+// ---- data shaping (values come from the training app; treat them as text) ----
+function cleanProg(p){
+ const out={passes:[],gone:{}};
+ if(p&&Array.isArray(p.passes))for(const q of p.passes.slice(0,8)){if(!q||!okId(q.id))continue;out.passes.push({id:q.id,label:String(q.label||'?').slice(0,3),name:String(q.name||'Pass').slice(0,40),c:Number.isInteger(q.c)?q.c:0,ex:Array.isArray(q.ex)?q.ex.filter(e=>e&&okId(e.id)).slice(0,24).map(e=>({id:e.id,n:String(e.n||'Övning').slice(0,60),s:Math.min(10,Math.max(1,Number(e.s)||3))})):[]})}
+ if(p&&p.gone&&p.gone.ex&&typeof p.gone.ex==='object')for(const k of Object.keys(p.gone.ex)){const e=p.gone.ex[k];if(e&&okId(k))out.gone[k]=String(e.n||'Övning').slice(0,60)}
+ return out;
+}
+function cleanLog(l){
+ if(!l||typeof l!=='object'||!/^\d{4}-\d{2}-\d{2}$/.test(l.date||'')||!okId(l.pass))return null;
+ const sets={};if(l.sets&&typeof l.sets==='object')for(const k of Object.keys(l.sets)){if(okId(k)&&Array.isArray(l.sets[k]))sets[k]=l.sets[k].slice(0,20).map(x=>({d:!!(x&&x.d)}))}
+ return {date:l.date,pass:l.pass,sets,start:ts(l.start),end:ts(l.end),last:ts(l.last),updated:ts(l.updated),skip:Array.isArray(l.skip)?l.skip.filter(okId):[]};
+}
+const nDone=a=>(a||[]).filter(x=>x.d).length;
+const hasDone=l=>Object.values(l.sets).some(a=>nDone(a)>0);
+function passOf(id){return DATA.prog.passes.find(p=>p.id===id)||{id,label:'?',name:'Pass',c:0,ex:[]}}
+function rows(l,live){
+ const p=passOf(l.pass),out=[],seen=new Set();
+ for(const e of p.ex){seen.add(e.id);const d=nDone(l.sets[e.id]),sk=l.skip.includes(e.id),plan=sk?d:Math.max(e.s,d);out.push({n:e.n,d,plan,st:sk?'skip':d>=plan?'done':'todo'})}
+ for(const k of Object.keys(l.sets)){if(seen.has(k))continue;const d=nDone(l.sets[k]);if(d)out.push({n:DATA.prog.gone[k]||'Övning',d,plan:d,st:'done'})}
+ if(live){const c=out.find(r=>r.st==='todo');if(c)c.st='cur'}
+ return out;
+}
+function dur(l){if(!l.start)return null;if(l.end)return {ms:l.end-l.start,done:true};if(l.last)return {ms:l.last-l.start,done:false};return null}
+function paceMs(){
+ let ms=0,n=0;
+ for(const l of DATA.logs){const d=dur(l);if(!d||!d.done||d.ms<5*60e3||d.ms>4*3600e3)continue;const sets=Object.values(l.sets).reduce((s,a)=>s+nDone(a),0);if(sets>1){ms+=d.ms;n+=sets-1}}
+ return n?ms/n:150e3;
+}
+
+// ---- render ----
+function render(){
+ if(!DATA)return;
+ const now=Date.now(),today=iso(new Date());
+ const tl=DATA.logs.filter(l=>l.date===today&&hasDone(l)).sort((a,b)=>(b.start||b.updated||0)-(a.start||a.updated||0));
+ const s=tl[0]||null;
+ let st='rest';
+ if(s){const last=s.last||s.updated||s.start||0;st=s.end?'done':now-last>IDLE?'quiet':'live'}
+ state=st;
+ const hero=$('#hero');
+ if(s){
+  const p=passOf(s.pass),R=rows(s,st==='live'),t=R.reduce((a,r)=>a+r.plan,0),n=R.reduce((a,r)=>a+r.d,0),pc=t?Math.round(n/t*100):0;
+  const meter=`<div class="bmeter" aria-hidden="true"><i style="width:${pc}%"></i></div>`;
+  if(st==='live'){
+   const last=s.last||s.updated||now,started=s.start;
+   const done1=Math.max(1,n-1),pace=n>=3&&started?Math.max(45e3,(last-started)/done1):paceMs();
+   const left=t-n,eta=left>0?Math.max(now+60e3,last+left*pace):null,etaR=eta?Math.ceil(eta/300e3)*300e3:null;
+   const cur=R.find(r=>r.st==='cur');
+   hero.innerHTML=`<span class="chip live"><i></i>Tränar nu</span><h1>Pass ${esc(p.label)}, ${esc(p.name)}</h1><p class="sub">${started?'Började '+hm(started):'Pågår'}</p><div class="figs"><div><b class="y" id="elapsed">${started?clock(now-started):'–'}</b><span>har hållit på</span></div><div><b>${n}<small>/${t}</small></b><span>set klara</span></div><div><b>${etaR?'ca '+hm(etaR):'snart'}</b><span>${etaR?'beräknat klar':'alla set är gjorda'}</span></div></div>${meter}${cur?`<p class="nowline">Just nu: <b>${esc(cur.n)}</b>, set ${Math.min(cur.d+1,cur.plan)} av ${cur.plan}</p>`:''}`;
+  }else if(st==='done'){
+   const d=dur(s);
+   hero.innerHTML=`<span class="chip done"><i></i>Klar</span><h1>Passet är klart</h1><p class="sub">Pass ${esc(p.label)}, ${esc(p.name)}</p><div class="figs"><div><b class="y">${hm(s.end)}</b><span>klar</span></div><div><b>${d?mins(d.ms):'–'}</b><span>tog passet</span></div><div><b>${n}<small>/${t}</small></b><span>set gjorda</span></div></div>${meter}`;
+  }else{
+   const last=s.last||s.updated,d=dur(s);
+   hero.innerHTML=`<span class="chip"><i></i>Verkar klar</span><h1>Inga nya set på ett tag</h1><p class="sub">Pass ${esc(p.label)}, ${esc(p.name)}. Passet är nog klart, men det har inte markerats som klart.</p><div class="figs"><div><b class="y">${last?hm(last):'–'}</b><span>senaste set</span></div><div><b>${d?'ca '+mins(d.ms):'–'}</b><span>tid</span></div><div><b>${n}<small>/${t}</small></b><span>set gjorda</span></div></div>${meter}`;
+  }
+  $('#pass').innerHTML=passCard(s,R,st==='live'?'Passet just nu':'Dagens pass',st==='live');
+ }else{
+  const all=DATA.logs.filter(hasDone).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(b.start||0)-(a.start||0)),L=all[0];
+  const wk=weekLogs().length;
+  let lastTxt='–';
+  if(L){const days=Math.round((parse(today)-parse(L.date))/864e5);lastTxt=days===1?'i går':days<7?WD[parse(L.date).getDay()]+'dag':parse(L.date).getDate()+' '+MO[parse(L.date).getMonth()]}
+  hero.innerHTML=`<span class="chip"><i></i>Vila</span><h1>Inget pass i dag än</h1><p class="sub">Här syns det direkt när ett nytt pass börjar.</p><div class="figs"><div><b>${esc(lastTxt)}</b><span>senaste passet</span></div><div><b>${wk}</b><span>pass den här veckan</span></div></div>`;
+  $('#pass').innerHTML=L?passCard(L,rows(L,false),'Senaste passet'):`<h2 class="ph">Senaste passet</h2><p class="empty">Inga pass de senaste fyra veckorna.</p>`;
+ }
+ renderWeek();renderNotif();
+ document.title=st==='live'?'Tränar nu · Träningen':st==='done'?'Klar · Träningen':'Träningen just nu';
+ if(prevState==='live'&&(st==='done'||st==='quiet')){const d=s&&dur(s);notify(st==='done'?'Passet är klart':'Passet verkar klart',st==='done'?(d?'Det tog '+mins(d.ms)+'.':'Träningen är klar.'):'Inga nya set på 40 minuter.')}
+ prevState=st;
+}
+const dayName=l=>{const d=parse(l.date);return WD[d.getDay()]+' '+d.getDate()+' '+MO[d.getMonth()]};
+function passCard(l,R,title,live){
+ const p=passOf(l.pass),d=dur(l);
+ const pips=r=>Array.from({length:Math.min(r.plan,12)},(_,i)=>`<i${i<r.d?' class="on"':''}></i>`).join('');
+ const check='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+ const label={done:'klar',cur:'pågår',skip:'hoppade över',todo:'kvar'};
+ return `<div class="phead"><span class="badge" style="${pcs(p)}">${esc(p.label)}</span><h2 class="ph">${esc(title)}</h2></div><p class="lab" style="margin:6px 0 0">${esc(dayName(l))} · Pass ${esc(p.label)}, ${esc(p.name)}${live?' · pågår':d?' · '+(d.done?'':'ca ')+mins(d.ms):''}</p><ul class="elist">${R.map(r=>`<li class="er st-${r.st}"><span class="ei">${r.st==='done'?check:''}</span><span class="en">${esc(r.n)}<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">, ${label[r.st]}</span></span><span class="ec">${r.st==='skip'?'–':r.d+'/'+r.plan}</span><span class="pips" aria-hidden="true">${pips(r)}</span></li>`).join('')}</ul>`;
+}
+function weekLogs(){const m=new Date();m.setDate(m.getDate()-(m.getDay()+6)%7);const mon=iso(m);return DATA.logs.filter(l=>l.date>=mon&&hasDone(l))}
+function renderWeek(){
+ const m=new Date();m.setDate(m.getDate()-(m.getDay()+6)%7);
+ const today=iso(new Date()),W=weekLogs();let h='';
+ for(let i=0;i<7;i++){
+  const d=new Date(m);d.setDate(m.getDate()+i);const k=iso(d),L=W.filter(l=>l.date===k);
+  if(!L.length){h+=`<div class="wd none${k===today?' today':''}"><span class="dn">${WDL[d.getDay()]}</span><span class="ws">${k>today?'':'Vila'}</span><span class="wt"></span></div>`;continue}
+  for(const l of L){const p=passOf(l.pass),du=dur(l),live=k===today&&state==='live';h+=`<div class="wd${k===today?' today':''}"><span class="dn">${WDL[d.getDay()]}</span><span class="ws"><span class="badge" style="${pcs(p)}">${esc(p.label)}</span><span>${esc(p.name)}</span></span><span class="wt">${live?'pågår':du?(du.done?'':'ca ')+mins(du.ms):''}</span></div>`}
+ }
+ const goal=DATA.prog.passes.length||3;
+ $('#week').innerHTML=`<h2 class="ph">Den här veckan</h2><p class="wsum">${W.length} av ${goal} pass</p><div class="wk">${h}</div>`;
+}
+function renderNotif(){
+ const t=$('#ntxt'),b=$('#nbtn');
+ if(!('Notification' in window)){t.textContent='Den här webbläsaren kan inte visa notiser. På iPhone fungerar det om du lägger sidan på hemskärmen och öppnar den därifrån.';b.hidden=true;return}
+ if(Notification.permission==='granted'){t.textContent='Notiser är på. Du får en notis när passet är klart, så länge sidan är öppen, även i bakgrunden.';b.hidden=true}
+ else if(Notification.permission==='denied'){t.textContent='Notiser är avstängda för den här sidan. Du kan slå på dem i webbläsarens inställningar.';b.hidden=true}
+ else{t.textContent='Få en notis när passet är klart. Det fungerar så länge sidan är öppen, även i bakgrunden.';b.hidden=false}
+}
+function notify(title,body){
+ if(!('Notification' in window)||Notification.permission!=='granted')return;
+ const o={body,icon:'icons/icon-192.png',badge:'icons/favicon-64.png',tag:'traning-klar'};
+ if(swReg&&swReg.showNotification)swReg.showNotification(title,o).catch(()=>{});
+ else{try{new Notification(title,o)}catch(e){}}
+}
+function tick(){
+ if(state!=='live'||!DATA)return;
+ const s=DATA.logs.filter(l=>l.date===iso(new Date())&&hasDone(l)).sort((a,b)=>(b.start||0)-(a.start||0))[0];
+ const e=$('#elapsed');if(e&&s&&s.start)e.textContent=clock(Date.now()-s.start);
+}
+function updTxt(){const e=$('#upd');if(!lastLoad)return;const sec=Math.round((Date.now()-lastLoad)/1000);e.textContent=sec<60?'Uppdaterad nyss':'Uppdaterad '+hm(lastLoad)}
+
+async function load(){
+ if(!TOKEN||loading)return;loading=true;
+ try{
+  const r=await rpc('tl_follow',{p_token:TOKEN});
+  DATA={prog:cleanProg(r&&r.program),logs:(r&&Array.isArray(r.logs)?r.logs:[]).map(cleanLog).filter(Boolean)};
+  lastLoad=Date.now();render();updTxt();
+ }catch(e){
+  if(e&&e.bad){ls(LST,null);TOKEN=null;showGate('Koden fungerar inte längre. Be om en ny länk.')}
+  else $('#upd').textContent=navigator.onLine?'Kunde inte uppdatera, försöker igen':'Ingen anslutning';
+ }finally{loading=false}
+}
+function showGate(msg){document.body.classList.add('locked');$('#gate').hidden=false;$('#gerr').textContent=msg||''}
+$('#gform').addEventListener('submit',async e=>{
+ e.preventDefault();const k=normKey($('#gkey').value);
+ if(!k){$('#gerr').textContent='Koden ska vara 24 tecken.';return}
+ $('#gbtn').disabled=true;$('#gerr').textContent='Kontrollerar…';
+ try{await rpc('tl_follow',{p_token:k});TOKEN=k;ls(LST,k);$('#gate').hidden=true;document.body.classList.remove('locked');load()}
+ catch(err){$('#gerr').textContent=err&&err.bad?'Koden stämmer inte.':'Fick ingen kontakt. Kontrollera internet och försök igen.'}
+ finally{$('#gbtn').disabled=false}
+});
+$('#nbtn').addEventListener('click',()=>{Notification.requestPermission().then(()=>{renderNotif();if(Notification.permission==='granted')notify('Notiser är på','Du får en notis här när passet är klart.')})});
+
+function readHash(){const m=location.hash.match(/^#t=([A-Za-z0-9-]{20,60})$/);if(!m)return false;const k=normKey(m[1]);history.replaceState(null,'',location.pathname+location.search);if(!k)return false;TOKEN=k;ls(LST,k);return true}
+readHash();
+if(!TOKEN)TOKEN=normKey(ls(LST));
+window.addEventListener('hashchange',()=>{if(readHash()){$('#gate').hidden=true;document.body.classList.remove('locked');load()}});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').then(r=>{swReg=r}).catch(()=>{});
+if(!TOKEN)showGate();else load();
+setInterval(()=>{tick();updTxt()},1000);
+setInterval(()=>{const due=document.hidden?60e3:20e3;if(Date.now()-lastLoad>=due-1500)load();else if(state&&!document.hidden)render()},10e3);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+window.addEventListener('online',load);
+}
+</script>
+</body>
+</html>
