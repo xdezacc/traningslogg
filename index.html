@@ -356,7 +356,7 @@ const isoWeek=d=>{const t=new Date(d.getFullYear(),d.getMonth(),d.getDate()+3-(d
 const okId=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,24}$/.test(v);
 const newId=p=>p+Date.now().toString(36).slice(-6)+Math.random().toString(36).slice(2,6);
 const clone=o=>JSON.parse(JSON.stringify(o));
-const today=iso(new Date());
+let today=iso(new Date());
 const S={logs:{},date:today,pass:'A',view:'idag',sel:'bank',open:null,status:''};
 let PR=null,EX={},PS={},EXL=[];
 let needR=false,toastT=0;
@@ -651,6 +651,14 @@ function fromD(){
  const keep=S.logs[cid()];S.logs=logs;if(!S.logs[cid()]&&keep&&!hasData(keep))S.logs[cid()]=keep;
  if(!progPending){const p=D.program.main;const c=p&&!p.deleted?cleanProg(p.data):null;PR=c||PR||cleanProg(clone(DEF));index()}
  ensurePass();
+ if(!hasData(S.logs[cid()])&&!pending[cid()]){const ts=list().filter(l=>l.date===S.date&&PS[l.pass]&&!PS[l.pass].gone);if(ts.length)S.pass=ts[0].pass}
+}
+function rollDay(){
+ const t=iso(new Date());if(t===today)return;
+ const old=today;today=t;
+ const L=S.logs[cid()],active=L&&L.last&&Date.now()-Date.parse(L.last)<3*3600e3;
+ if(S.date===old&&!active){flushAll();S.date=t;const ts=list().filter(l=>l.date===t&&PS[l.pass]&&!PS[l.pass].gone);S.pass=ts.length?ts[0].pass:nextPass()}
+ render();
 }
 function queueSave(id){id=id||cid();pending[id]=true;status('Sparar…');clearTimeout(timers[id]);timers[id]=setTimeout(()=>save(id),600)}
 function save(id){
@@ -737,9 +745,10 @@ const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;const b=document.querySelector('[data-act="install"]');if(b)b.hidden=false});
 window.addEventListener('online',()=>sync());
 window.addEventListener('offline',()=>status(offMsg));
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync();else flushAll()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){rollDay();sync()}else flushAll()});
+window.addEventListener('focus',rollDay);
 window.addEventListener('pagehide',flushAll);
-setInterval(()=>{if(document.visibilityState==='visible'&&!dirty.size)sync()},60000);
+setInterval(()=>{if(document.visibilityState==='visible'){rollDay();if(!dirty.size)sync()}},60000);
 
 const cards=$('#cards');
 const at=t=>{const c=t.closest('.ex'),r=t.closest('.set');return {ex:c&&EX[c.dataset.ex],c,r,i:r?+r.dataset.i:-1}};
