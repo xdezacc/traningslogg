@@ -104,6 +104,9 @@ button:disabled{opacity:.4;cursor:default}
 .sets{display:grid;gap:8px;margin-top:12px}
 .set{display:grid;grid-template-columns:26px minmax(0,1fr) minmax(0,1fr) 50px;gap:8px;align-items:center}
 .set.nw{grid-template-columns:26px minmax(0,1fr) 50px}
+.pv{grid-column:2/4;margin:-3px 0 3px 2px;font-size:13px;line-height:1.2;color:var(--mut)}
+.pv b{color:var(--ink);font-weight:700}
+.set.nw .pv{grid-column:2/3}
 .sn{font:700 19px/1 "Barlow Condensed",Barlow,sans-serif;color:var(--mut);text-align:center}
 .f{position:relative;display:block}
 .f input{width:100%;height:50px;font:700 23px "Barlow Condensed",Barlow,sans-serif;padding:0 44px 0 12px;border:1.5px solid var(--line);border-radius:11px;background:var(--bg)}
@@ -422,20 +425,23 @@ function sug(ex){
 function nextPass(){let ids=PR.passes.filter(p=>p.ex.length).map(p=>p.id);if(!ids.length)ids=PR.passes.map(p=>p.id);const all=list().filter(l=>l.date<S.date&&ids.includes(l.pass));const l=all[all.length-1];return l?ids[(ids.indexOf(l.pass)+1)%ids.length]:ids[0]}
 function ensurePass(){if(!PR.passes.some(p=>p.id===S.pass)){const t=list().filter(l=>l.date===S.date&&PR.passes.some(p=>p.id===l.pass));S.pass=t.length?t[0].pass:nextPass()}}
 
-function row(ex,x,i,g,ps){
- const pr=ps[i]||ps[ps.length-1];
+const pvTxt=(x,u)=>u==='bw'?fmt(x.r)+' reps':u==='cm'?(x.w!=null?fmt(x.w)+' cm × ':'')+fmt(x.r)+(x.w!=null?'':' hopp'):fmt(x.w)+' kg × '+fmt(x.r);
+function row(ex,x,i,g,ps,pv,pvLab){
+ const pr=ps[i]||ps[ps.length-1],pvx=pv&&pv[i];
  const phW=ex.u==='cm'?(pr&&pr.w!=null?fmt(pr.w):''):(g.w!=null?fmt(g.w):'');
  const phR=pr&&pr.r!=null?pr.r:ex.max;
  const lab=ex.u==='cm'?'cm':'kg',nm=esc(ex.n);
  const w=ex.u==='bw'?'':`<label class="f"><input inputmode="decimal" autocomplete="off" enterkeyhint="next" data-k="w" id="w-${ex.id}-${i}" value="${x.w!=null?fmt(x.w):''}" placeholder="${phW}" aria-label="${nm}, ${lab} set ${i+1}"><span>${lab}</span></label>`;
- return `<div class="set${ex.u==='bw'?' nw':''}${x.d?' done':''}" data-i="${i}"><span class="sn">${i+1}</span>${w}<label class="f"><input inputmode="numeric" autocomplete="off" enterkeyhint="done" data-k="r" id="r-${ex.id}-${i}" value="${x.r!=null?x.r:''}" placeholder="${phR}" aria-label="${nm}, reps set ${i+1}"><span>reps</span></label><button class="ok" data-ok aria-pressed="${x.d}" aria-label="Set ${i+1} klart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div>`;
+ return `<div class="set${ex.u==='bw'?' nw':''}${x.d?' done':''}" data-i="${i}"><span class="sn">${i+1}</span>${w}<label class="f"><input inputmode="numeric" autocomplete="off" enterkeyhint="done" data-k="r" id="r-${ex.id}-${i}" value="${x.r!=null?x.r:''}" placeholder="${phR}" aria-label="${nm}, reps set ${i+1}"><span>reps</span></label><button class="ok" data-ok aria-pressed="${x.d}" aria-label="Set ${i+1} klart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>${pvx&&pvx.r!=null?`<span class="pv">${pvLab}: <b>${esc(pvTxt(pvx,ex.u))}</b></span>`:''}</div>`;
 }
 function card(ex){
  const k=PS[S.pass].ex.indexOf(ex),a=getSets(ex),g=sug(ex),ps=g.p?done(g.p.sets[ex.id]):[];
  if(isSkip(ex.id)){const dn=done(a).length;return `<article class="ex skipped" id="ex-${ex.id}" data-ex="${ex.id}"><div class="exh"><span class="idx">${k+1}</span><h3>${esc(ex.n)}</h3><button class="lnk" data-unskip>Ångra</button></div><span class="prev">Överhoppad den här gången${dn?' · '+dn+' set gjorda':''}</span></article>`}
- const prev=g.p?'Förra gången, '+short(g.p.date)+': '+ps.map(x=>st(x,ex.u)).join(' · '):(ex.base&&ex.base.length?'Före programmet: '+ex.base.map(b=>fmt(b[0])+'×'+b[1]).join(' · '):'');
+ const base=!g.p&&ex.base&&ex.base.length&&(ex.u==='kg'||ex.u==='assist')?ex.base.map(b=>({w:b[0],r:b[1],d:true})):null;
+ const pv=g.p?ps:base,pvLab=g.p?'Förra':'Före programmet';
+ const prev=g.p?'Förra gången: '+nice(g.p.date):'';
  const reps=ex.min===ex.max?ex.max:ex.min+'–'+ex.max;
- return `<article class="ex${a.every(x=>x.d)?' complete':''}" id="ex-${ex.id}" data-ex="${ex.id}"><div class="exh"><span class="idx">${k+1}</span><h3>${esc(ex.n)}</h3><span class="tgt">${ex.s} × ${reps}</span></div>${g.msg||prev?`<div class="meta2">${g.msg?`<span class="sug${g.up?' up':''}">${esc(g.msg)}</span>`:''}${prev?`<span class="prev">${esc(prev)}</span>`:''}</div>`:''}${ex.tip?`<p class="tip">${esc(ex.tip)}</p>`:''}<div class="sets">${a.map((x,i)=>row(ex,x,i,g,ps)).join('')}</div><div class="exf"><button class="lnk" data-add>+ Lägg till set</button>${a.length>ex.s?'<button class="lnk" data-del>Ta bort sista setet</button>':''}<button class="lnk" data-skip>Hoppa över</button><button class="lnk edit" data-edit>Ändra övningen</button></div></article>`;
+ return `<article class="ex${a.every(x=>x.d)?' complete':''}" id="ex-${ex.id}" data-ex="${ex.id}"><div class="exh"><span class="idx">${k+1}</span><h3>${esc(ex.n)}</h3><span class="tgt">${ex.s} × ${reps}</span></div>${g.msg||prev?`<div class="meta2">${g.msg?`<span class="sug${g.up?' up':''}">${esc(g.msg)}</span>`:''}${prev?`<span class="prev">${esc(prev)}</span>`:''}</div>`:''}${ex.tip?`<p class="tip">${esc(ex.tip)}</p>`:''}<div class="sets">${a.map((x,i)=>row(ex,x,i,g,ps,pv,pvLab)).join('')}</div><div class="exf"><button class="lnk" data-add>+ Lägg till set</button>${a.length>ex.s?'<button class="lnk" data-del>Ta bort sista setet</button>':''}<button class="lnk" data-skip>Hoppa över</button><button class="lnk edit" data-edit>Ändra övningen</button></div></article>`;
 }
 const isoTs=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/.test(v)?v:null;
 const clockTxt=ms=>{const t=Math.max(0,Math.floor(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return h?h+':'+pad(m)+':'+pad(x):m+':'+pad(x)};
